@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fresco — Spray Bucal Chimoio</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+
+/* ===== BOT ===== */
+#botApp { background: #ECE5DD; display: flex; flex-direction: column; height: 100vh; max-width: 480px; margin: 0 auto; }
+.header { background: #075E54; color: white; padding: 12px 16px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.avatar { width: 42px; height: 42px; border-radius: 50%; background: #25D366; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.header-info h2 { font-size: 16px; font-weight: 600; }
+.header-info p { font-size: 12px; color: #B2DFDB; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: #25D366; display: inline-block; margin-right: 4px; }
+.chat-area { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 6px; }
+.bubble { max-width: 80%; padding: 8px 12px; border-radius: 8px; font-size: 14px; line-height: 1.5; word-break: break-word; }
+.bubble.bot { background: white; align-self: flex-start; border-top-left-radius: 2px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+.bubble.user { background: #DCF8C6; align-self: flex-end; border-top-right-radius: 2px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+.bubble .time { font-size: 10px; color: #999; text-align: right; margin-top: 4px; }
+.typing { background: white; align-self: flex-start; padding: 10px 14px; border-radius: 8px; display: none; margin: 0 10px; }
+.typing span { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #999; margin: 0 1px; animation: bounce 1.2s infinite; }
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+.quick-replies { padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px; background: #ECE5DD; flex-shrink: 0; }
+.qr-btn { background: white; border: 1.5px solid #25D366; color: #075E54; border-radius: 20px; padding: 6px 14px; font-size: 13px; cursor: pointer; font-weight: 500; }
+.qr-btn:active { background: #25D366; color: white; }
+.input-area { background: #F0F0F0; padding: 8px 10px; display: flex; gap: 8px; align-items: flex-end; flex-shrink: 0; border-top: 1px solid #ddd; }
+.input-wrap { flex: 1; background: white; border-radius: 24px; padding: 8px 16px; display: flex; }
+#userInput { flex: 1; border: none; outline: none; font-size: 15px; background: transparent; resize: none; max-height: 100px; font-family: inherit; }
+.send-btn { width: 46px; height: 46px; border-radius: 50%; background: #25D366; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.send-btn svg { fill: white; width: 22px; height: 22px; }
+.date-divider { text-align: center; font-size: 11px; color: #666; background: #D9D2CB; padding: 3px 10px; border-radius: 10px; align-self: center; }
+.info-banner { background: #FFF9C4; font-size: 11px; color: #666; text-align: center; padding: 6px; flex-shrink: 0; }
+
+/* ===== ADMIN ===== */
+#adminApp { display: none; min-height: 100vh; background: #f5f5f5; }
+.pass-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #075E54; }
+.pass-box { background: white; padding: 32px; border-radius: 16px; width: 300px; text-align: center; }
+.pass-box h2 { color: #075E54; margin-bottom: 8px; }
+.pass-box p { color: #888; font-size: 13px; margin-bottom: 20px; }
+.pass-box input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; text-align: center; margin-bottom: 12px; outline: none; }
+.pass-box button { width: 100%; padding: 12px; background: #075E54; color: white; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; font-weight: 600; }
+.admin-header { background: #075E54; color: white; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; }
+.admin-header h1 { font-size: 17px; font-weight: 600; }
+.admin-header p { font-size: 12px; color: #B2DFDB; }
+.stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; padding: 16px; }
+.stat { background: white; border-radius: 12px; padding: 14px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.stat-num { font-size: 28px; font-weight: 700; color: #075E54; }
+.stat-label { font-size: 11px; color: #888; margin-top: 4px; }
+.section-title { padding: 0 16px 8px; font-size: 12px; font-weight: 600; color: #555; text-transform: uppercase; letter-spacing: 0.5px; }
+.conversation { background: white; margin: 0 16px 10px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.conv-header { padding: 10px 14px; background: #E8F5E9; display: flex; justify-content: space-between; align-items: center; }
+.conv-id { font-size: 12px; font-weight: 600; color: #075E54; }
+.conv-time { font-size: 11px; color: #888; }
+.conv-msgs { padding: 10px 14px; }
+.amsg { display: flex; gap: 8px; margin-bottom: 8px; align-items: flex-start; }
+.amsg.user { flex-direction: row-reverse; }
+.amsg-bubble { max-width: 75%; padding: 7px 11px; border-radius: 10px; font-size: 13px; line-height: 1.4; }
+.amsg.bot .amsg-bubble { background: #f0f0f0; }
+.amsg.user .amsg-bubble { background: #DCF8C6; }
+.amsg-icon { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; margin-top: 2px; background: #E8F5E9; }
+.empty { text-align: center; padding: 60px 20px; color: #aaa; }
+.refresh-btn { background: #25D366; color: white; border: none; padding: 7px 14px; border-radius: 20px; font-size: 12px; cursor: pointer; font-weight: 500; }
+.back-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 7px 14px; border-radius: 20px; font-size: 12px; cursor: pointer; }
+.btn-row { display: flex; gap: 8px; }
+.kw-tag { display: inline-block; background: #E8F5E9; color: #075E54; font-size: 11px; padding: 3px 9px; border-radius: 20px; margin: 2px; }
+.kws { padding: 0 16px 12px; }
+</style>
+</head>
+<body>
+
+<!-- BOT -->
+<div id="botApp">
+  <div class="header">
+    <div class="avatar">🌿</div>
+    <div class="header-info">
+      <h2>Fresco — Spray Bucal</h2>
+      <p><span class="status-dot"></span>Online agora</p>
+    </div>
+  </div>
+  <div class="info-banner">🤖 Assistente automático com IA • Chimoio, Moçambique</div>
+  <div class="chat-area" id="chatArea"><div class="date-divider">Hoje</div></div>
+  <div class="typing" id="typing"><span></span><span></span><span></span></div>
+  <div class="quick-replies">
+    <button class="qr-btn" onclick="sendQuick('Sobre o produto')">📦 Produto</button>
+    <button class="qr-btn" onclick="sendQuick('Preço e promoções')">💰 Preços</button>
+    <button class="qr-btn" onclick="sendQuick('Quero fazer um pedido')">🛒 Pedir</button>
+    <button class="qr-btn" onclick="sendQuick('Como é a entrega?')">🏍️ Entrega</button>
+    <button class="qr-btn" onclick="sendQuick('Localização')">📍 Local</button>
+  </div>
+  <div class="input-area">
+    <div class="input-wrap">
+      <textarea id="userInput" rows="1" placeholder="Escreva uma mensagem..."></textarea>
+    </div>
+    <button class="send-btn" onclick="sendMessage()">
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="adminApp">
+  <div class="pass-screen" id="passScreen">
+    <div class="pass-box">
+      <div style="font-size:40px;margin-bottom:12px;">🌿</div>
+      <h2>Painel Admin</h2>
+      <p>Bot Spray Bucal — Chimoio</p>
+      <input type="password" id="passInput" placeholder="Senha de acesso" />
+      <button onclick="checkPass()">Entrar</button>
+      <p id="passError" style="color:red;font-size:12px;margin-top:8px;"></p>
+    </div>
+  </div>
+  <div id="adminPanel" style="display:none;">
+    <div class="admin-header">
+      <div>
+        <h1>🌿 Admin — Spray Bucal</h1>
+        <p>Painel de conversas do bot</p>
+      </div>
+      <div class="btn-row">
+        <button class="refresh-btn" onclick="loadAdmin()">↻</button>
+        <button class="back-btn" onclick="goToBot()">← Bot</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-num" id="sTot">0</div><div class="stat-label">Visitantes</div></div>
+      <div class="stat"><div class="stat-num" id="sMsgs">0</div><div class="stat-label">Mensagens</div></div>
+      <div class="stat"><div class="stat-num" id="sOrders">0</div><div class="stat-label">Pedidos</div></div>
+    </div>
+    <div class="kws" id="kwsSection" style="display:none;">
+      <div class="section-title" style="padding:0 0 8px;">Temas mais perguntados</div>
+      <div id="kwTags"></div>
+    </div>
+    <div class="section-title">Conversas recentes</div>
+    <div id="convsContainer"></div>
+  </div>
+</div>
+
+<script>
+const GEMINI_KEY = "AQ.Ab8RN6Kt2TnRHTODFCeARSo5ki7eCJXVW5gnlF-B7XfTTQuEYw";
+const STORAGE_KEY = "bot_conversations";
+const ADMIN_PASS = "fresco2024";
+const SYSTEM = `Tu és o Fresco, assistente de vendas de Spray Bucal em Chimoio, Moçambique.
+PRODUTO: Spray Bucal Premium. PREÇO: 350 MT. Promoção: 2 por 600 MT.
+ENTREGA: Toda Chimoio, mototaxi, 50 MT, 1-3 horas. Pedidos até 16h entregues no dia.
+PAGAMENTO: M-Pesa, e-Mola, dinheiro. PEDIDO: Pede nome, bairro, quantidade, contacto.
+Responde sempre em Português. Sê simpático e breve. Usa emojis com moderação.`;
+
+let history = [];
+let sessionId = 'S' + Date.now();
+
+// ---- ROUTING ----
+window.onload = () => {
+  const params = new URLSearchParams(window.location.search);
+  if(params.get('admin') === 'true') {
+    document.getElementById('botApp').style.display = 'none';
+    document.getElementById('adminApp').style.display = 'block';
+  } else {
+    initBot();
+  }
+};
+
+function goToBot() {
+  window.location.href = window.location.pathname;
+}
+
+// ---- BOT ----
+function getTime() {
+  const n = new Date();
+  return n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0');
+}
+
+function saveMsg(role, text) {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const data = raw ? JSON.parse(raw) : {};
+    if(!data[sessionId]) data[sessionId] = {messages:[], lastTime:Date.now()};
+    data[sessionId].messages.push({role, text});
+    data[sessionId].lastTime = Date.now();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch(e) {}
+}
+
+function addBubble(text, type) {
+  const area = document.getElementById('chatArea');
+  const b = document.createElement('div');
+  b.className = 'bubble '+type;
+  b.innerHTML = text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<strong>$1</strong>') + '<div class="time">'+getTime()+'</div>';
+  area.appendChild(b);
+  area.scrollTop = 99999;
+}
+
+function showTyping(){ document.getElementById('typing').style.display='block'; document.getElementById('chatArea').scrollTop=99999; }
+function hideTyping(){ document.getElementById('typing').style.display='none'; }
+
+function getLocalReply(msg) {
+  const m = msg.toLowerCase();
+  if(m.includes('preço')||m.includes('preco')||m.includes('quanto')||m.includes('custo'))
+    return '💰 Preços:\n\n• 1 unidade: 350 MT\n• 2 unidades: 600 MT 🎁 (poupa 100 MT!)\n\nAceitamos M-Pesa, e-Mola e dinheiro.\n\nQuer fazer um pedido? 😊';
+  if(m.includes('produto')||m.includes('spray')||m.includes('bucal')||m.includes('hálito')||m.includes('halito'))
+    return '🌿 Spray Bucal Premium:\n\n✅ Elimina mau hálito em segundos\n✅ Efeito fresco duradouro\n✅ Cabe no bolso\n✅ Seguro e testado\n\nQuer saber o preço? 😊';
+  if(m.includes('entrega')||m.includes('mototaxi')||m.includes('envio'))
+    return '🏍️ Entrega em Chimoio:\n\n📍 Toda a cidade\n⏱️ 1 a 3 horas\n💰 Taxa: 50 MT\n🕐 Pedidos até 16h no mesmo dia!\n\nQuer fazer um pedido? 😊';
+  if(m.includes('pedido')||m.includes('comprar')||m.includes('quero')||m.includes('encomendar'))
+    return '🛒 Vamos processar o seu pedido!\n\nEnvie:\n👤 Nome completo\n📍 Bairro em Chimoio\n📦 Quantidade\n📞 Número de contacto';
+  if(m.includes('pagamento')||m.includes('pagar')||m.includes('mpesa')||m.includes('emola'))
+    return '💳 Formas de pagamento:\n\n✅ M-Pesa\n✅ e-Mola\n✅ Dinheiro na entrega 😊';
+  if(m.includes('localização')||m.includes('local')||m.includes('onde'))
+    return '📍 Estamos em Chimoio!\nEntregamos em toda a cidade.\nContacto: +258 85 575 9269 📱';
+  if(m.includes('promoção')||m.includes('desconto')||m.includes('oferta'))
+    return '🎁 Promoção:\n\n• 1 unidade: 350 MT\n• 2 unidades: 600 MT (poupa 100 MT!)\n\nOferta limitada! ⏳';
+  if(m.includes('olá')||m.includes('ola')||m.includes('bom dia')||m.includes('boa tarde')||m.includes('boa noite'))
+    return 'Olá! 😊 Bem-vindo(a)!\n\nComo posso ajudá-lo?\n1️⃣ Produto\n2️⃣ Preços\n3️⃣ Pedido\n4️⃣ Entrega\n5️⃣ Localização';
+  return 'Obrigado pela mensagem! 😊\n\nPosso ajudá-lo com:\n📦 Produto • 💰 Preços • 🛒 Pedido • 🏍️ Entrega';
+}
+
+async function callAI(msg) {
+  history.push({role:'user', parts:[{text:msg}]});
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+GEMINI_KEY, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({system_instruction:{parts:[{text:SYSTEM}]}, contents:history, generationConfig:{maxOutputTokens:400,temperature:0.7}})
+    });
+    const data = await res.json();
+    if(data.candidates&&data.candidates[0]) {
+      const reply = data.candidates[0].content.parts[0].text;
+      history.push({role:'model', parts:[{text:reply}]});
+      return reply;
+    }
+    throw new Error();
+  } catch(e) {
+    const local = getLocalReply(msg);
+    history.push({role:'model', parts:[{text:local}]});
+    return local;
+  }
+}
+
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if(!text) return;
+  input.value=''; input.style.height='auto';
+  addBubble(text,'user'); saveMsg('user',text); showTyping();
+  try {
+    const reply = await callAI(text);
+    hideTyping(); addBubble(reply,'bot'); saveMsg('bot',reply);
+  } catch(e) {
+    hideTyping();
+    const local = getLocalReply(text);
+    addBubble(local,'bot'); saveMsg('bot',local);
+  }
+}
+
+function sendQuick(text){ document.getElementById('userInput').value=text; sendMessage(); }
+
+document.getElementById('userInput').addEventListener('input', function(){ this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,100)+'px'; });
+document.getElementById('userInput').addEventListener('keydown', function(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();} });
+
+function initBot() {
+  showTyping();
+  setTimeout(()=>{
+    hideTyping();
+    const w='Olá! 😊 Bem-vindo(a) à nossa loja de Spray Bucal Premium! 🌿\n\nSou o Fresco, o seu assistente virtual. Estou aqui para ajudá-lo com informações sobre o produto, preços, promoções e pedidos em Chimoio!\n\nComo posso ajudá-lo hoje? 👇';
+    addBubble(w,'bot'); saveMsg('bot',w);
+    history.push({role:'model',parts:[{text:w}]});
+  },1000);
+}
+
+// ---- ADMIN ----
+function checkPass() {
+  const pass = document.getElementById('passInput').value;
+  if(pass===ADMIN_PASS) {
+    document.getElementById('passScreen').style.display='none';
+    document.getElementById('adminPanel').style.display='block';
+    loadAdmin();
+  } else {
+    document.getElementById('passError').textContent='Senha incorrecta!';
+  }
+}
+
+document.addEventListener('keydown', function(e){ if(e.key==='Enter' && document.getElementById('passInput')===document.activeElement) checkPass(); });
+
+function loadAdmin() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const data = raw ? JSON.parse(raw) : {};
+    const sessions = Object.keys(data);
+    let totalMsgs=0, totalOrders=0;
+    const keywords={};
+
+    sessions.forEach(sid=>{
+      const msgs = data[sid].messages||[];
+      totalMsgs += msgs.length;
+      msgs.forEach(m=>{
+        if(m.role==='user'){
+          const t=m.text.toLowerCase();
+          if(t.includes('pedido')||t.includes('comprar')||t.includes('quero')) totalOrders++;
+          ['preço','produto','entrega','pagamento','promoção','localização','pedido'].forEach(kw=>{ if(t.includes(kw)) keywords[kw]=(keywords[kw]||0)+1; });
+        }
+      });
+    });
+
+    document.getElementById('sTot').textContent=sessions.length;
+    document.getElementById('sMsgs').textContent=totalMsgs;
+    document.getElementById('sOrders').textContent=totalOrders;
+
+    const kwKeys=Object.keys(keywords).sort((a,b)=>keywords[b]-keywords[a]);
+    if(kwKeys.length>0){
+      document.getElementById('kwsSection').style.display='block';
+      document.getElementById('kwTags').innerHTML=kwKeys.map(k=>`<span class="kw-tag">${k} (${keywords[k]})</span>`).join('');
+    }
+
+    const container=document.getElementById('convsContainer');
+    if(sessions.length===0){
+      container.innerHTML=`<div class="empty"><div style="font-size:48px;margin-bottom:12px;">💬</div><p>Ainda não há conversas.</p><p style="margin-top:8px;font-size:12px;">Quando alguém usar o bot aparecem aqui!</p></div>`;
+      return;
+    }
+
+    sessions.sort((a,b)=>(data[b].lastTime||0)-(data[a].lastTime||0));
+    container.innerHTML=sessions.map(sid=>{
+      const msgs=data[sid].messages||[];
+      const time=data[sid].lastTime ? new Date(data[sid].lastTime).toLocaleString('pt-MZ') : '';
+      const msgsHtml=msgs.map(m=>`
+        <div class="amsg ${m.role}">
+          <div class="amsg-icon">${m.role==='bot'?'🤖':'👤'}</div>
+          <div class="amsg-bubble">${m.text.replace(/\n/g,'<br>')}</div>
+        </div>`).join('');
+      return `<div class="conversation">
+        <div class="conv-header">
+          <span class="conv-id">👤 Visitante ${sid.slice(-4)}</span>
+          <span class="conv-time">${time}</span>
+        </div>
+        <div class="conv-msgs">${msgsHtml}</div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    document.getElementById('convsContainer').innerHTML='<div class="empty"><p>Erro ao carregar dados.</p></div>';
+  }
+}
+</script>
+</body>
+</html>
